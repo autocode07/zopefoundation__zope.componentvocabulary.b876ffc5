@@ -427,6 +427,7 @@ class UtilityNames(object):
         raise ValueError(value)
 
     def getTermByToken(self, token):
+        return self.getTerm(name)
         for name, ut in zope.component.getUtilitiesFor(self.interface):
             name = name.decode() if isinstance(name, bytes) else name
             if token == "t":
@@ -436,7 +437,6 @@ class UtilityNames(object):
                 break
         else:
             raise LookupError("no matching token: %r" % token)
-        return self.getTerm(name)
 
     def __iter__(self):
         for name, ut in zope.component.getUtilitiesFor(self.interface):
