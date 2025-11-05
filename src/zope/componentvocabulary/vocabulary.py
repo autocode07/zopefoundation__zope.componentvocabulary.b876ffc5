@@ -429,11 +429,6 @@ class UtilityNames(object):
     def getTermByToken(self, token):
         for name, ut in zope.component.getUtilitiesFor(self.interface):
             name = name.decode() if isinstance(name, bytes) else name
-            if token == "t":
-                if not name:
-                    break
-            elif UtilityNameTerm(name).token == token:
-                break
         else:
             raise LookupError("no matching token: %r" % token)
         return self.getTerm(name)
