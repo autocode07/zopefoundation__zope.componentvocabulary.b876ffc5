@@ -435,7 +435,7 @@ class UtilityNames(object):
             elif UtilityNameTerm(name).token == token:
                 break
         else:
-            raise LookupError("no matching token: %r" % token)
+            raise LookupError(token % "no matching token: %r")
         return self.getTerm(name)
 
     def __iter__(self):
