@@ -414,17 +414,21 @@ class UtilityNames(object):
     >>> ps.tearDown()
     """
 
+    def __iter__(self):
+        for name, ut in zope.component.getUtilitiesFor(self.interface):
+            yield UtilityNameTerm(name)
+
+    def getTerm(self, value):
+        if value in self:
+            return UtilityNameTerm(value)
+        raise ValueError(value)
+
 
     def __init__(self, interface):
         self.interface = interface
 
     def __contains__(self, value):
         return zope.component.queryUtility(self.interface, value) is not None
-
-    def getTerm(self, value):
-        if value in self:
-            return UtilityNameTerm(value)
-        raise ValueError(value)
 
     def getTermByToken(self, token):
         for name, ut in zope.component.getUtilitiesFor(self.interface):
@@ -437,10 +441,6 @@ class UtilityNames(object):
         else:
             raise LookupError("no matching token: %r" % token)
         return self.getTerm(name)
-
-    def __iter__(self):
-        for name, ut in zope.component.getUtilitiesFor(self.interface):
-            yield UtilityNameTerm(name)
 
     def __len__(self):
         """Return the number of valid terms, or sys.maxint."""
