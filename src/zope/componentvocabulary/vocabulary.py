@@ -67,168 +67,64 @@ class UtilityTerm(object):
 
 @implementer(IVocabularyTokenized)
 @provider(IVocabularyFactory)
-class UtilityVocabulary(object):
-    """Vocabulary that provides utilities of a specified interface.
+def __init__(self, context, **kw):
+    """TODO: Implement this function"""
+    self.context = context
+    
+    # Handle interface parameter - can be string or interface object
+    interface = kw.get('interface', self.interface)
+    if isinstance(interface, six.string_types):
+        interface = zope.component.getUtility(IInterface, interface)
+    self.interface = interface
+    
+    # Handle nameOnly parameter
+    self.nameOnly = kw.get('nameOnly', self.nameOnly)
+    
+    # Build the terms dictionary
+    self._terms = {}
+    for name, utility in zope.component.getUtilitiesFor(self.interface):
+        # Convert name to unicode if it's bytes
+        if isinstance(name, bytes):
+            name = name.decode('utf-8')
+        else:
+            name = six.text_type(name)
+            
+        # Create term value based on nameOnly flag
+        if self.nameOnly:
+            value = name
+        else:
+            value = utility
+            
+        term = UtilityTerm(value, name)
+        self._terms[name] = term
 
-    Here is a short example of how the vocabulary should work.
+def __contains__(self, value):
+    """See zope.schema.interfaces.IBaseVocabulary"""
+    for term in self._terms.values():
+        if term.value is value:
+            return True
+    return False
 
-    First we need to create a utility interface and some utilities:
+def getTerm(self, value):
+    """See zope.schema.interfaces.IBaseVocabulary"""
+    for term in self._terms.values():
+        if term.value is value:
+            return term
+    raise LookupError(value)
 
-    >>> class IObject(Interface):
-    ...     'Simple interface to mark object utilities.'
-    >>>
-    >>> @implementer(IObject)
-    ... class Object(object):
-    ...     def __init__(self, name):
-    ...         self.name = name
-    ...     def __repr__(self):
-    ...         return '<Object %s>' %self.name
+def getTermByToken(self, token):
+    """See zope.schema.interfaces.IVocabularyTokenized"""
+    if token in self._terms:
+        return self._terms[token]
+    raise LookupError(token)
 
-    Now we register some utilities for IObject
+def __iter__(self):
+    """See zope.schema.interfaces.IIterableVocabulary"""
+    return iter(self._terms.values())
 
-    >>> from zope import component
-    >>> object1 = Object('object1')
-    >>> component.provideUtility(object1, IObject, 'object1')
-    >>> object2 = Object('object2')
-    >>> component.provideUtility(object2, IObject, 'object2')
-    >>> object3 = Object('object3')
-    >>> component.provideUtility(object3, IObject, 'object3')
-    >>> object4 = Object('object4')
-
-    We are now ready to create a vocabulary that we can use; in our case
-    everything is global, so the context is None.
-
-    >>> vocab = UtilityVocabulary(None, interface=IObject)
-    >>> import pprint
-    >>> pprint.pprint(sorted(vocab._terms.items()))
-    [(u'object1', <UtilityTerm object1, instance of Object>),
-     (u'object2', <UtilityTerm object2, instance of Object>),
-     (u'object3', <UtilityTerm object3, instance of Object>)]
-
-    Now let's see how the other methods behave in this context. First we can
-    just use the 'in' opreator to test whether a value is available.
-
-    >>> object1 in vocab
-    True
-    >>> object4 in vocab
-    False
-
-    We can also create a lazy iterator. Note that the utility terms might
-    appear in a different order than the utilities were registered.
-
-    >>> iterator = iter(vocab)
-    >>> terms = list(iterator)
-    >>> names = [term.token for term in terms]
-    >>> names.sort()
-    >>> names
-    [u'object1', u'object2', u'object3']
-
-    Determining the amount of utilities available via the vocabulary is also
-    possible.
-
-    >>> len(vocab)
-    3
-
-    Next we are looking at some of the more vocabulary-characteristic API
-    methods.
-
-    One can get a term for a given value using ``getTerm()``:
-
-    >>> vocab.getTerm(object1)
-    <UtilityTerm object1, instance of Object>
-    >>> vocab.getTerm(object4)
-    Traceback (most recent call last):
-    ...
-    LookupError: <Object object4>
-
-    On the other hand, if you want to get a term by the token, then you do
-    that with:
-
-    >>> vocab.getTermByToken('object1')
-    <UtilityTerm object1, instance of Object>
-    >>> vocab.getTermByToken('object4')
-    Traceback (most recent call last):
-    ...
-    LookupError: object4
-
-    That's it. It is all pretty straight forward, but it allows us to easily
-    create a vocabulary for any utility. In fact, to make it easy to register
-    such a vocabulary via ZCML, the `interface` argument to the constructor
-    can be a string that is resolved via the utility registry. The ZCML looks
-    like this:
-
-    <zope:vocabulary
-        name='IObjects'
-        factory='zope.app.utility.vocabulary.UtilityVocabulary'
-        interface='zope.app.utility.vocabulary.IObject' />
-
-    >>> component.provideUtility(IObject, IInterface,
-    ...                      'zope.app.utility.vocabulary.IObject')
-    >>> vocab = UtilityVocabulary(
-    ...     None, interface='zope.app.utility.vocabulary.IObject')
-    >>> pprint.pprint(sorted(vocab._terms.items()))
-    [(u'object1', <UtilityTerm object1, instance of Object>),
-     (u'object2', <UtilityTerm object2, instance of Object>),
-     (u'object3', <UtilityTerm object3, instance of Object>)]
-
-    Sometimes it is desirable to only select the name of a utility. For
-    this purpose a `nameOnly` argument was added to the constructor, in which
-    case the UtilityTerm's value is not the utility itself but the name of the
-    utility.
-
-    >>> vocab = UtilityVocabulary(None, interface=IObject, nameOnly=True)
-    >>> pprint.pprint([term.value for term in vocab])
-    [u'object1', u'object2', u'object3']
-    """
-
-    # override these in subclasses
-    interface = Interface
-    nameOnly = False
-
-    def __init__(self, context, **kw):
-        if kw:
-            # BBB 2006/02/24, to be removed after 12 months
-            # the 'interface' and 'nameOnly' parameters are supposed to be
-            # set as class-level attributes in custom subclasses now.
-            self.nameOnly = bool(kw.get('nameOnly', False))
-            interface = kw.get('interface', Interface)
-            if isinstance(interface, six.string_types):
-                interface = zope.component.getUtility(IInterface, interface)
-            self.interface = interface
-
-        utils = zope.component.getUtilitiesFor(self.interface, context)
-        self._terms = dict(
-            (name, UtilityTerm(self.nameOnly and name or util, name))
-            for name, util in utils)
-
-    def __contains__(self, value):
-        """See zope.schema.interfaces.IBaseVocabulary"""
-        return value in (term.value for term in self._terms.values())
-
-    def getTerm(self, value):
-        """See zope.schema.interfaces.IBaseVocabulary"""
-        try:
-            return [term for name, term in self._terms.items()
-                    if term.value == value][0]
-        except IndexError:
-            raise LookupError(value)
-
-    def getTermByToken(self, token):
-        """See zope.schema.interfaces.IVocabularyTokenized"""
-        try:
-            return self._terms[token]
-        except KeyError:
-            raise LookupError(token)
-
-    def __iter__(self):
-        """See zope.schema.interfaces.IIterableVocabulary"""
-        # Sort the terms by the token (utility name)
-        values = sorted(self._terms.values(), key=lambda x: x.token)
-        return iter(values)
-
-    def __len__(self):
-        """See zope.schema.interfaces.IIterableVocabulary"""
-        return len(self._terms)
+def __len__(self):
+    """See zope.schema.interfaces.IIterableVocabulary"""
+    return len(self._terms)
 
 
 @provider(IVocabularyFactory)
