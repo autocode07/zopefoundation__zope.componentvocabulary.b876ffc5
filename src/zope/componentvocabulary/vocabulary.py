@@ -322,7 +322,8 @@ class UtilityNameTerm(object):
     """
 
     def __init__(self, value):
-        self.value = value.decode() if isinstance(value, bytes) else value
+        """TODO: Implement this function"""
+        self.value = value
 
     @property
     def token(self):
