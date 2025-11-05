@@ -325,6 +325,7 @@ class UtilityNameTerm(object):
         self.value = value.decode() if isinstance(value, bytes) else value
 
     @property
+    @property
     def token(self):
         # Return our value as a token.  This is required to be 7-bit
         # printable ascii. We'll use base64 generated from the UTF-8
