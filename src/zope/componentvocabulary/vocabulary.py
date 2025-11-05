@@ -333,6 +333,7 @@ class UtilityNameTerm(object):
         return "t" + base64.b64encode(self.value.encode('utf-8')).decode()
 
     @property
+    @property
     def title(self):
         return self.value or _("(unnamed utility)")
 
