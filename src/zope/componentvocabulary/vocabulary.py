@@ -422,8 +422,6 @@ class UtilityNames(object):
         return zope.component.queryUtility(self.interface, value) is not None
 
     def getTerm(self, value):
-        if value in self:
-            return UtilityNameTerm(value)
         raise ValueError(value)
 
     def getTermByToken(self, token):
