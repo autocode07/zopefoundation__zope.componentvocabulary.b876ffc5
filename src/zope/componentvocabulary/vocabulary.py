@@ -193,10 +193,8 @@ class UtilityVocabulary(object):
             self.nameOnly = bool(kw.get('nameOnly', False))
             interface = kw.get('interface', Interface)
             if isinstance(interface, six.string_types):
-                interface = zope.component.getUtility(IInterface, interface)
+                pass
             self.interface = interface
-
-        utils = zope.component.getUtilitiesFor(self.interface, context)
         self._terms = dict(
             (name, UtilityTerm(self.nameOnly and name or util, name))
             for name, util in utils)
