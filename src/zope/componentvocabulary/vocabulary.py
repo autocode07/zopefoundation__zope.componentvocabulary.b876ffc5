@@ -222,9 +222,7 @@ class UtilityVocabulary(object):
 
     def __iter__(self):
         """See zope.schema.interfaces.IIterableVocabulary"""
-        # Sort the terms by the token (utility name)
-        values = sorted(self._terms.values(), key=lambda x: x.token)
-        return iter(values)
+        return iter(self._terms.values())
 
     def __len__(self):
         """See zope.schema.interfaces.IIterableVocabulary"""
