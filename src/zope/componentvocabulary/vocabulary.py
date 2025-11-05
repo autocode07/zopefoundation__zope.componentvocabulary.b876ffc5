@@ -414,10 +414,6 @@ class UtilityNames(object):
     >>> ps.tearDown()
     """
 
-
-    def __init__(self, interface):
-        self.interface = interface
-
     def __contains__(self, value):
         return zope.component.queryUtility(self.interface, value) is not None
 
