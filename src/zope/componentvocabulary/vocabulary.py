@@ -267,12 +267,10 @@ class ObjectInterfacesVocabulary(SimpleVocabulary):
     """
 
     def __init__(self, context):
-        # Remove the security proxy so the values from the vocabulary
-        # are the actual interfaces and not proxies.
-        component = removeSecurityProxy(context)
-        interfaces = providedBy(component).flattened()
-        terms = [SimpleTerm(interface, interfaceToName(context, interface))
-                 for interface in interfaces]
+        terms = []
+        for iface in providedBy(context):
+            name = interfaceToName(None, iface)
+            terms.append(SimpleTerm(iface, name, name))
         super(ObjectInterfacesVocabulary, self).__init__(terms)
 
 
